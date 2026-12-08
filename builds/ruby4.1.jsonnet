@@ -3,7 +3,7 @@ local series = import 'series.libsonnet';
 series.ruby(
   '4.1',
   master='next-4.1',
-  commit='7ed122e233268c7ba05ebe8c1fcc53dec862db87',
+  commit='45541129fbe3b565b2b2d476249e83127e9d457f',
   distros=['noble', 'resolute', 'trixie'],
   proposed=true,
   test=false,
