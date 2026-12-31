@@ -12,10 +12,7 @@
    ],
    "large_runner": true,
    "master": "next-4.1",
-   "nightly_drop": [
-      "test_gem_credential_store_-run-fake-backends-with-Gem.rub.patch"
-   ],
-   "proposed": true,
+   "proposed": false,
    "repository": "sorah-rbpkg/ruby",
    "smoke": "ruby",
    "source": "ruby4.1",
