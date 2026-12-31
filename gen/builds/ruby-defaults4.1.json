@@ -11,7 +11,7 @@
       "trixie"
    ],
    "large_runner": false,
-   "master": "next-4.1",
+   "master": "master",
    "proposed": false,
    "repository": "sorah-rbpkg/ruby-defaults",
    "smoke": "ruby-defaults",

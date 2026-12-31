@@ -50,10 +50,10 @@ $ bin/releng-watch 4.0.11 3.4.14
 [22:31:05] 4.0.11: waiting_draft, next poll in 600s
 [22:41:12] 4.0.11: import_draft
   $ bin/import --draft --source-dir ../ruby 4.0.11
-  │ => ruby4.0 4.0.11 on draft/master
+  │ => ruby4.0 4.0.11 on draft/master-4.0
   │   checksums/ruby-4.0.11.json: 9a3f… from draft
-  $ bin/check-patches --source-dir ../ruby draft/master
-  │ draft/master: 12 of 12 patches apply
+  $ bin/check-patches --source-dir ../ruby draft/master-4.0
+  │ draft/master-4.0: 12 of 12 patches apply
 [22:41:40] 4.0.11: drafted
 [22:41:41] 3.4.14: import_draft
   $ bin/check-patches --source-dir ../ruby draft/master-3.4
@@ -66,7 +66,7 @@ $ bin/releng-watch 4.0.11 3.4.14
 ────────────────────────────────────────────────────────────────────────
 [22:42:22] 4.0.11: push_and_roll
   $ bin/import --push --draft --yes 4.0.11
-  $ bin/roll --source-dir ../ruby draft/master
+  $ bin/roll --source-dir ../ruby draft/master-4.0
   │ roll ruby4.0 4.0.11-0nkmi1
 [22:42:30] 4.0.11: building
 ```

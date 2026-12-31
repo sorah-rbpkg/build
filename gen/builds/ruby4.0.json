@@ -13,7 +13,7 @@
       "trixie"
    ],
    "large_runner": true,
-   "master": "master",
+   "master": "master-4.0",
    "proposed": false,
    "repository": "sorah-rbpkg/ruby",
    "smoke": "ruby",

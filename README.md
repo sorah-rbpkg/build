@@ -22,6 +22,8 @@ bin/import --branch 4.1=next-4.1 4.1.0-preview2  # a series not on master or mas
 bin/import --pr 4069 3.3.14                  # not announced yet: checksums from that pull request
 ```
 
+The newest released series lives on `master`, older ones on `master-N.M`, and previews on `next-N.M`. When a new series is released, branch `master` to `master-<old series>`, move `next-N.M` onto `master`, and update `master` of both series under `builds/` for sorah-rbpkg/ruby and sorah-rbpkg/ruby-defaults.
+
 Before rolling, make sure `debian/patches` still applies to each branch, and drop or refresh the patches it reports with `gbp pq` (`bin/import` and `bin/roll` run the same check, but only warn):
 
 ```

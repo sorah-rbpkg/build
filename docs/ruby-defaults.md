@@ -44,7 +44,7 @@ The commit is made before the series' first release on the distro, or on top of 
 
 ```sh
 git checkout -b dist/4.0/jammy debian/1%4.0+0nkmi1_jammy  # or the existing dist/4.0/jammy
-git merge --no-ff -m "Merge branch 'master' into dist/4.0/jammy" master
+git merge --no-ff -m "Merge branch 'master-4.0' into dist/4.0/jammy" master-4.0
 # edit ruby_debian_dev.rb, then commit
 ```
 
