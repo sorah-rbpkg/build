@@ -155,7 +155,7 @@ RSpec.describe Releng::Watch do
 
     it 'prints the pushes of a drafted version with --no-push' do
       list = entries([record(state: 'drafted', sha256: 'a')], {'9.9.1' => nil}, push: false)
-      expect(list).to eq(['push it yourself (--no-push): bin/import --push --draft 9.9.1 && bin/roll draft/master && git push origin main'])
+      expect(list).to eq(['push it yourself (--no-push): bin/import --push --draft --branch 9.9=master 9.9.1 && bin/roll draft/master && git push origin main'])
     end
   end
 

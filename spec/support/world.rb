@@ -6,7 +6,7 @@ require 'time'
 require 'tmpdir'
 require 'yaml'
 
-# A throwaway sorah-rbpkg/ruby holding a small ruby9.9 package and a copy of this repository's working tree,
+# A throwaway sorah-rbpkg/ruby holding a small ruby9.9 package on branch and a copy of this repository's working tree,
 # each with a bare origin under github/, plus a signing key and a scenario answering for Releng::FakeExternal.
 class World
   ROOT = File.expand_path('../..', __dir__)
@@ -22,15 +22,16 @@ class World
     def success? = status.success?
   end
 
-  attr_reader :dir, :env, :scenario
+  attr_reader :dir, :env, :scenario, :branch
 
-  def self.create
+  def self.create(branch: 'master')
     FileUtils.mkdir_p(File.join(ROOT, 'tmp'))
-    new(Dir.mktmpdir('world', File.join(ROOT, 'tmp')))
+    new(Dir.mktmpdir('world', File.join(ROOT, 'tmp')), branch:)
   end
 
-  def initialize(dir)
+  def initialize(dir, branch:)
     @dir = dir
+    @branch = branch
     @tarballs = {}
     @scenario = {
       'http' => {RELEASES_URL => {'body' => YAML.dump([])}},
@@ -230,7 +231,7 @@ class World
   def setup_ruby
     seed = path('seed', 'ruby')
     FileUtils.mkdir_p(File.join(seed, 'debian', 'source'))
-    sh('git', 'init', '-q', '-b', 'master', chdir: seed)
+    sh('git', 'init', '-q', '-b', branch, chdir: seed)
     File.write(File.join(seed, 'debian', 'changelog'), <<~CHANGELOG)
       ruby9.9 (9.9.0-0nkmi1~dist) unstable; urgency=medium
 
@@ -244,9 +245,9 @@ class World
     sh('git', 'checkout', '-q', '--orphan', 'upstream-9.9', chdir: seed)
     sh('git', 'rm', '-q', '-r', '--cached', '.', chdir: seed)
     sh('git', 'commit', '-q', '--allow-empty', '-m', 'upstream-9.9', chdir: seed)
-    sh('git', 'checkout', '-q', '-f', 'master', chdir: seed)
+    sh('git', 'checkout', '-q', '-f', branch, chdir: seed)
     sh('gbp', 'import-orig', '--no-interactive', '--pristine-tar', '--sign-tags', '--no-symlink-orig',
-      '--upstream-branch=upstream-9.9', '--debian-branch=master', '--upstream-tag=upstream/%(version)s',
+      '--upstream-branch=upstream-9.9', "--debian-branch=#{branch}", '--upstream-tag=upstream/%(version)s',
       '--upstream-version=9.9.0', tarball('9.9.0'), chdir: seed)
     FileUtils.mkdir_p(File.join(seed, 'debian', 'patches'))
     File.write(File.join(seed, 'debian', 'patches', 'series'), "greeting.patch\n")
@@ -285,8 +286,8 @@ class World
 
       series.ruby(
         '9.9',
-        master='master',
-        commit='#{git(ruby_dir, 'rev-parse', 'refs/remotes/origin/master')}',
+        master='#{branch}',
+        commit='#{git(ruby_dir, 'rev-parse', "refs/remotes/origin/#{branch}")}',
         distros=['trixie'],
         test=false,
       )

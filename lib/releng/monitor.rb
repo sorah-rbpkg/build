@@ -47,6 +47,8 @@ module Releng
 
     def branch(version) = series(version).fetch('master')
     def upstream_branch(version) = "upstream-#{version[/\A\d+\.\d+/]}"
+    # As bin/import names it: 4.1.0-preview2 is tagged upstream/4.1.0_preview2.
+    def upstream_tag(version) = "refs/tags/upstream/#{version.tr('-', '_')}"
 
     # One poll. Returns the ACTION REQUIRED list and the seconds until the next poll, or nil once done.
     def poll(min:, max:)
@@ -116,8 +118,8 @@ module Releng
       state = if head && head == commit
         'building'
       elsif !head && ancestor?(@source_dir, commit, "refs/remotes/origin/#{b}") &&
-          rev(@source_dir, "refs/tags/upstream/#{version}") &&
-          ancestor?(@source_dir, "refs/tags/upstream/#{version}", "refs/remotes/origin/#{upstream_branch(version)}")
+          rev(@source_dir, upstream_tag(version)) &&
+          ancestor?(@source_dir, upstream_tag(version), "refs/remotes/origin/#{upstream_branch(version)}")
         'finalized'
       end
       return record unless state
@@ -286,7 +288,7 @@ module Releng
     def act(r, action, s)
       r.acted_at = Time.now.to_i
       if !@push && %i[discard finalize].include?(action)
-        r.note = "push it yourself (--no-push): bin/import --#{action} #{r.version}"
+        r.note = "push it yourself (--no-push): bin/import --#{action} #{branch_args(r).join(' ')} #{r.version}"
         return
       end
       send(:"act_#{action}", r, s)
@@ -369,7 +371,7 @@ module Releng
           "git rebase origin/#{b} && git push --force-with-lease origin draft/#{b}"
       when /sha256 is \h+, not \h+ from/
         r.state = 'stopped'
-        r.note = "the published tarball differs from the draft that was built: bin/import --discard --yes #{r.version}, then bin/import #{r.version} and bin/roll #{b}"
+        r.note = "the published tarball differs from the draft that was built: bin/import --discard --yes #{branch_args(r).join(' ')} #{r.version}, then bin/import #{branch_args(r).join(' ')} #{r.version} and bin/roll #{b}"
       else
         fail(r, "bin/import --finalize #{r.version} failed")
       end
@@ -427,10 +429,8 @@ module Releng
       end
     end
 
-    def branch_args(r)
-      series = r.version[/\A\d+\.\d+/]
-      @branches.key?(series) ? ['--branch', "#{series}=#{@branches.fetch(series)}"] : []
-    end
+    # bin/import finds only master or master-N.M by itself, so the series' branch is always passed.
+    def branch_args(r) = ['--branch', "#{r.version[/\A\d+\.\d+/]}=#{branch(r.version)}"]
 
     def script(name, *args)
       @out.puts("  $ bin/#{name} #{args.join(' ')}")

@@ -222,8 +222,38 @@ RSpec.describe 'bin/releng-watch' do
     world.draft('9.9.1')
     watch('--no-push')
     out = watch('--no-push')
-    expect(out).to include('push it yourself (--no-push): bin/import --push --draft 9.9.1')
+    expect(out).to include('push it yourself (--no-push): bin/import --push --draft --branch 9.9=master 9.9.1')
     expect(origin_rev('refs/heads/draft/master')).to be_nil
+  end
+
+  context 'with a preview on next-9.9' do
+    let(:world) { World.create(branch: 'next-9.9') }
+    let(:version) { '9.9.1-preview1' }
+
+    def watch(*args)
+      result = world.watch(*args, version)
+      expect(result).to be_success, result.output
+      result.output
+    end
+
+    def state = world.watch_state(version)
+
+    it 'imports it onto next-9.9 and resumes as finalized from the refs' do
+      world.draft(version)
+      watch
+      expect(state).to include('state' => 'drafted')
+      watch
+      expect(state).to include('state' => 'building')
+      expect(origin_rev('refs/heads/draft/next-9.9')).to eq(build_origin_series.fetch('commit'))
+
+      world.publish(version)
+      watch
+      expect(state).to include('state' => 'finalized')
+      expect(origin_rev('refs/tags/upstream/9.9.1_preview1')).not_to be_nil
+
+      FileUtils.rm_rf(File.join(world.build_dir, 'tmp', 'releng-watch'))
+      expect(watch).to include('resuming as finalized from the refs')
+    end
   end
 
   it 'prints the last poll with --status' do

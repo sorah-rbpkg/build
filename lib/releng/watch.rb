@@ -154,7 +154,7 @@ module Releng
           add.("debian/patches fails on draft/#{branch}: cd #{source_dir} && git checkout draft/#{branch} && " \
             'gbp pq import --force --time-machine=5 && gbp pq rebase && gbp pq export && git commit -a')
         when 'drafted'
-          add.("push it yourself (--no-push): bin/import --push --draft #{r.version} && bin/roll draft/#{branch} && git push origin main") unless push
+          add.("push it yourself (--no-push): bin/import --push --draft --branch #{r.version[/\A\d+\.\d+/]}=#{branch} #{r.version} && bin/roll draft/#{branch} && git push origin main") unless push
         end
         add.(r.note) if r.note && r.state != 'stopped'
         s.build&.failed&.each do |d|
