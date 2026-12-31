@@ -3,7 +3,7 @@
       "amd64",
       "arm64"
    ],
-   "commit": "55eea246b29c400a0631120a910970f02ac80ca6",
+   "commit": "741fca8ea71baced1b51af501299068ca12d19a1",
    "dist": "dist/3.4",
    "distros": [
       "jammy",
