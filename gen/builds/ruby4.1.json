@@ -3,7 +3,7 @@
       "amd64",
       "arm64"
    ],
-   "commit": "45541129fbe3b565b2b2d476249e83127e9d457f",
+   "commit": "8d9d23567a116a75f81d449b8daf9e6cf84a2b52",
    "dist": "dist/4.1",
    "distros": [
       "noble",
