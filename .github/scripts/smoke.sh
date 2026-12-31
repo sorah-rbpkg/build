@@ -9,5 +9,5 @@ docker run --rm \
   --volume "${GITHUB_WORKSPACE}/out:/debs:ro" \
   --volume "${GITHUB_WORKSPACE}/keys:/keys:ro" \
   --volume "${GITHUB_WORKSPACE}/.github/scripts/smoke:/smoke:ro" \
-  -e SOURCE -e DISTRO -e SUITE -e ARCH \
+  -e SOURCE -e DISTRO -e SUITE -e ARCH -e FROM \
   "$IMAGE" bash "/smoke/${SMOKE}.sh"

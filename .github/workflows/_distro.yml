@@ -154,22 +154,61 @@ jobs:
           SUITE: ${{ fromJSON(inputs.target).suite }}
           ARCH: ${{ matrix.arch }}
 
-  # A failed smoke leaves the release to the approver, so the built artifacts are not thrown away.
+  upgrade:
+    name: upgrade (${{ matrix.arch }}, ${{ matrix.from }})
+    needs: [build]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.target).archs }}
+        # See .github/scripts/smoke/upgrade.sh.
+        from: [release, series]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # arch:all packages come from the first arch's artifact.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ fromJSON(inputs.target).id }}-${{ fromJSON(inputs.target).distro }}-*
+          merge-multiple: true
+          path: out
+
+      - name: checksums
+        run: sha256sum out/*
+
+      - name: upgrade
+        run: .github/scripts/smoke.sh
+        env:
+          IMAGE: ${{ fromJSON(inputs.target).image }}
+          SMOKE: upgrade
+          FROM: ${{ matrix.from }}
+          SOURCE: ${{ fromJSON(inputs.target).source }}
+          DISTRO: ${{ fromJSON(inputs.target).distro }}
+          SUITE: ${{ fromJSON(inputs.target).suite }}
+          ARCH: ${{ matrix.arch }}
+
+  # A failed smoke or upgrade leaves the release to the approver, so the built artifacts are not thrown away.
   smoke-warn:
-    needs: [smoke]
-    if: ${{ !cancelled() && needs.smoke.result == 'failure' }}
+    needs: [smoke, upgrade]
+    if: ${{ !cancelled() && (needs.smoke.result == 'failure' || needs.upgrade.result == 'failure') }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
-      - run: echo "::warning title=smoke failed::${SOURCE} ${DISTRO} failed its smoke test; check it before approving the release"
+      - run: echo "::warning title=smoke failed::${SOURCE} ${DISTRO} failed its smoke or upgrade test; check it before approving the release"
         env:
           SOURCE: ${{ fromJSON(inputs.target).source }}
           DISTRO: ${{ fromJSON(inputs.target).distro }}
 
   release:
-    needs: [merge, smoke, smoke-warn]
-    if: ${{ !cancelled() && needs.merge.result == 'success' && (needs.smoke.result == 'success' || needs.smoke-warn.result == 'success') }}
+    needs: [merge, smoke, upgrade, smoke-warn]
+    if: ${{ !cancelled() && needs.merge.result == 'success' && ((needs.smoke.result == 'success' && needs.upgrade.result == 'success') || needs.smoke-warn.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
