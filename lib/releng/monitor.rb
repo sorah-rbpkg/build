@@ -27,7 +27,6 @@ module Releng
       @external = external
       @out = out
       @dir = File.join(root, 'tmp', 'releng-watch')
-      @jobs = {}
       @last_entries = nil
       @reminded_at = 0
       FileUtils.mkdir_p(@dir)
@@ -251,18 +250,32 @@ module Releng
 
     def build_runs
       runs = @external.github("repos/#{BUILD_REPOSITORY}/actions/workflows/build.yml/runs?per_page=20").fetch('workflow_runs')
-      runs.map { it.merge('jobs' => run_jobs(it)) }
+      since = @records.filter_map(&:rolled_at).min
+      runs.filter_map do |run|
+        before = Time.parse(run.fetch('created_at')).to_i < since
+        # A run from before every roll only informs the usual build length, which counts successes alone.
+        next run.merge('jobs' => []) if before && run['conclusion'] != 'success'
+
+        run.merge('jobs' => run_jobs(run))
+      rescue External::Error => e
+        raise unless before
+
+        log("warning: #{e.message}")
+        nil
+      end
     rescue External::Error => e
       log("warning: #{e.message}")
       nil
     end
 
-    # Jobs of a finished attempt no longer change.
+    # Jobs of a finished attempt no longer change, so they are kept across restarts.
     def run_jobs(run)
-      key = [run.fetch('id'), run.fetch('run_attempt')]
-      return @jobs[key] if @jobs.key?(key)
+      id, attempt = run.fetch('id'), run.fetch('run_attempt')
+      cache = File.join(@dir, 'jobs', "#{id}-#{attempt}.json")
+      return JSON.parse(File.read(cache)) if File.exist?(cache)
 
-      path = "repos/#{BUILD_REPOSITORY}/actions/runs/#{key[0]}/attempts/#{key[1]}/jobs?per_page=100"
+      # A page of 100 jobs of a large run times out with 502.
+      path = "repos/#{BUILD_REPOSITORY}/actions/runs/#{id}/attempts/#{attempt}/jobs?per_page=50"
       page = @external.github(path)
       jobs = page.fetch('jobs')
       # A run of several series exceeds one page.
@@ -271,7 +284,11 @@ module Releng
 
         jobs += @external.github("#{path}&page=#{n}").fetch('jobs')
       end
-      @jobs[key] = jobs if run.fetch('status') == 'completed'
+      jobs = jobs.map { it.slice('name', 'status', 'conclusion') }
+      if run.fetch('status') == 'completed'
+        FileUtils.mkdir_p(File.dirname(cache))
+        File.write(cache, JSON.generate(jobs))
+      end
       jobs
     end
 

@@ -178,8 +178,8 @@ class World
       listed = runs.map do |run|
         created = (run[:created_at] || Time.now).utc.iso8601
         attempt = run.fetch(:attempt, 1)
-        path = "GET repos/sorah-rbpkg/build/actions/runs/#{run.fetch(:id)}/attempts/#{attempt}/jobs?per_page=100"
-        run.fetch(:jobs).each_slice(100).with_index(1) do |jobs, page|
+        path = "GET repos/sorah-rbpkg/build/actions/runs/#{run.fetch(:id)}/attempts/#{attempt}/jobs?per_page=50"
+        run.fetch(:jobs).each_slice(50).with_index(1) do |jobs, page|
           s['github'][page == 1 ? path : "#{path}&page=#{page}"] = {'total_count' => run.fetch(:jobs).size, 'jobs' => jobs}
         end
         {'id' => run.fetch(:id), 'run_attempt' => attempt, 'status' => run.fetch(:status, 'in_progress'),

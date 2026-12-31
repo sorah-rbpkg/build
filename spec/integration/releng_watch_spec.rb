@@ -75,6 +75,14 @@ RSpec.describe 'bin/releng-watch' do
     expect(watch).to include('9.9.1: building (build: 1 awaiting_approval)')
   end
 
+  it 'keeps the build status when the jobs of a run from before the roll fail to load' do
+    building
+    world.build_runs({id: 100, jobs: world.distro_jobs('ruby9.9', 'trixie')},
+      {id: 99, status: 'completed', conclusion: 'success', created_at: Time.now - 86_400, jobs: world.distro_jobs('ruby9.9', 'trixie', release: :success)})
+    world.update_scenario { it['github'].delete('GET repos/sorah-rbpkg/build/actions/runs/99/attempts/1/jobs?per_page=50') }
+    expect(watch).to include('9.9.1: building (build: 1 awaiting_approval)')
+  end
+
   it 'discards a re-cut draft, rejects its pending release and builds the new one' do
     building
     awaiting
@@ -131,6 +139,22 @@ RSpec.describe 'bin/releng-watch' do
 
     world.build_runs({id: 100, attempt: 2, jobs: world.distro_jobs('ruby9.9', 'trixie')})
     expect(watch).not_to include('build of ruby9.9 trixie failed')
+  end
+
+  it 'reads the jobs of a finished run once, and none of a failed run from before the roll' do
+    building
+    failed = world.distro_jobs('ruby9.9', 'trixie', release: :skipped, 'build (arm64)' => {conclusion: 'failure'})
+    world.build_runs({id: 100, status: 'completed', conclusion: 'failure', jobs: failed},
+      {id: 98, status: 'completed', conclusion: 'failure', created_at: Time.now - 86_400, jobs: failed})
+    world.update_scenario { it['github'].delete('GET repos/sorah-rbpkg/build/actions/runs/98/attempts/1/jobs?per_page=50') }
+    out = watch
+    expect(out).to include('build of ruby9.9 trixie failed (ruby9.9 trixie / build (arm64)): gh run rerun 100 --failed')
+    expect(out).not_to include('warning')
+
+    world.update_scenario { it['github'].delete('GET repos/sorah-rbpkg/build/actions/runs/100/attempts/1/jobs?per_page=50') }
+    out = watch
+    expect(out).to include('build of ruby9.9 trixie failed (ruby9.9 trixie / build (arm64)): gh run rerun 100 --failed')
+    expect(out).not_to include('warning')
   end
 
   it 'asks for a rebase when the real branch moved before finalize' do
