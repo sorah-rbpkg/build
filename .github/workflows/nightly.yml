@@ -273,7 +273,8 @@ jobs:
 
   roll:
     needs: [plan, smoke]
-    if: ${{ !cancelled() && needs.plan.outputs.targets != '[]' && inputs.roll != false }}
+    # Scheduled runs have no inputs, and a null input equals false.
+    if: ${{ !cancelled() && needs.plan.outputs.targets != '[]' && (github.event_name != 'workflow_dispatch' || inputs.roll) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
