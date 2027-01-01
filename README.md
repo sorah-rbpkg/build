@@ -22,7 +22,7 @@ bin/import --branch 4.1=next-4.1 4.1.0-preview2  # a series not on master or mas
 bin/import --pr 4069 3.3.14                  # not announced yet: checksums from that pull request
 ```
 
-The newest released series lives on `master`, older ones on `master-N.M`, and previews on `next-N.M`. When a new series is released, branch `master` to `master-<old series>`, move `next-N.M` onto `master`, and update `master` of both series under `builds/` for sorah-rbpkg/ruby and sorah-rbpkg/ruby-defaults.
+The newest released series lives on `master`, older ones on `master-N.M`, and previews on `next-N.M`. [docs/new-series.md](./docs/new-series.md) walks through releasing `X.Y.0`, from moving these branches to making it the default Ruby.
 
 Before rolling, make sure `debian/patches` still applies to each branch, and drop or refresh the patches it reports with `gbp pq` (`bin/import` and `bin/roll` run the same check, but only warn):
 
@@ -70,6 +70,8 @@ bin/promote debian/1.20.1nkmi1_noble         # copies into noble, then marks the
 bin/promote --dry-run debian/1.20.1nkmi1_noble
 ```
 
+A preview Ruby graduates differently: `X.Y.0` is published straight into `<distro>`, and only its ruby-defaults is promoted. See [docs/new-series.md](./docs/new-series.md).
+
 ### Handling failed builds
 
 - A flaky job: re-run the failed jobs of the run.
@@ -91,6 +93,7 @@ A series with `"test": true`, or a `build` run started by hand with `test` check
 ## Documentation
 
 - [docs/architecture.md](./docs/architecture.md): what each workflow and job does, and caveats
+- [docs/new-series.md](./docs/new-series.md): releasing a new Ruby series and making it the default
 - [docs/releng-watch.md](./docs/releng-watch.md): following a release from its upstream draft, and its failures
 - [docs/tools.md](./docs/tools.md): `bin/import`, `bin/roll`, `bin/publish` and `bin/promote` in detail
 - [docs/test-mode.md](./docs/test-mode.md): test runs and cleaning up after them
