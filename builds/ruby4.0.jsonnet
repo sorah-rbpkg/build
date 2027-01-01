@@ -6,4 +6,9 @@ series.ruby(
   distros=['jammy', 'noble', 'resolute', 'bookworm', 'trixie'],
   test=false,
   try=4,
+  // The ruby_4_0 snapshot bundles rdoc 8.2.0, and both patches name rdoc-7.0.4.
+  nightly_drop=[
+    'rdoc-build-reproducible-documentation.patch',
+    'Make-gemspecs-reproducible.patch',
+  ],
 )

@@ -14,6 +14,10 @@
    ],
    "large_runner": true,
    "master": "master-4.0",
+   "nightly_drop": [
+      "rdoc-build-reproducible-documentation.patch",
+      "Make-gemspecs-reproducible.patch"
+   ],
    "proposed": false,
    "repository": "sorah-rbpkg/ruby",
    "smoke": "ruby",
