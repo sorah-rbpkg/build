@@ -36,7 +36,7 @@ local series(source, repository, master, commit, dist, distros, archs, smoke, la
       test=test,
       try=try,
     ) + (
-      // Patches in debian/patches/series that the snapshot supersedes in another form, so neither applies nor reverts.
+      // Patches the release needs but the snapshot breaks; see docs/nightly.md.
       if nightly_drop == [] then {} else { nightly_drop: nightly_drop }
     ),
 

@@ -28,9 +28,22 @@ The roll job commits one entry per series and distro to sorah-rbpkg/dockerfiles,
 
 The commit is made through the GitHub API with a token from sts-cat, so GitHub signs it, and only fast-forwards `master`. sorah-rbpkg/dockerfiles downloads the artifacts with its own sts-cat token and verifies their attestations from `nightly.yml` before installing them.
 
+## Patches the snapshot breaks
+
+The series' `master` branch feeds release builds as well as nightlies, so its patches have to keep applying to the release it packages. Before refreshing or dropping a patch there for a nightly, check whether the result still applies to that release, with `bin/check-patches <branch>`:
+
+- It applies to both: commit it to the branch with `gbp pq`.
+- It applies only to the snapshot: leave the branch alone, and list the patch in `nightly_drop` of `builds/<series>.jsonnet`, which nightly drops before applying the rest. This is the usual case after a bundled gem is upgraded, as the patch names a path such as `.bundle/gems/rdoc-7.0.4/`, or when upstream fixed the same problem in another way.
+
+`nightly_drop` leaves the patch out of the nightly altogether. A patch the nightly cannot build or pass smoke without has to wait for the next release, and the series' nightly with it.
+
+The build stops at the first patch that fails, so others may be behind it: a gem upgrade breaks every patch that names its path. Commit, push to `main`, and run `nightly` by hand with the `series`. Add `force` if `nightly.json` already has the snapshot.
+
+Importing the next release brings the same change to the branch. Refresh or drop the patches there, and remove their `nightly_drop` entries in the same push as the roll: nightly keeps dropping a listed patch even once it applies again, and only warns when it has left the branch.
+
 ## Failures
 
-- A patch that neither applies nor is already in the snapshot fails that distro's build. Fix it on the series' `master` branch, and run `nightly` by hand with `force` to pick it up before the snapshot moves. A patch the last release still needs but the snapshot supersedes in another form stays on the branch and goes into `nightly_drop` of the series under `builds/`, which nightly drops before applying the rest; remove the entry once the patch leaves the branch.
+- A patch that neither applies nor is already in the snapshot fails that distro's build. See [Patches the snapshot breaks](#patches-the-snapshot-breaks) before changing it.
 - A symbol the snapshot no longer exports fails that distro's build, as it would fail the next release. Each build lists the symbols that disappeared as errors and the new ones as warnings, with the dpkg-gensymbols diff in the run's summary. Drop those symbols from the symbols file on the series' `master` branch: a release that still exports them only warns of them as new.
 - A `dist/N.M/<distro>` branch whose own `debian/` changes conflict with the series' `master` branch fails that distro's build at the merge.
 - A distro that fails to build or smoke on any arch keeps last week's entry in `nightly.json`, and its images stay as they were.

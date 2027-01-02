@@ -30,6 +30,8 @@ Before rolling, make sure `debian/patches` still applies to each branch, and dro
 bin/check-patches master master-3.4 master-3.3
 ```
 
+Patches listed in `nightly_drop` of `builds/<series>.jsonnet` are the ones a nightly already found broken. Remove their entries once they are refreshed or dropped. To fix a patch only the nightly fails on, see [docs/nightly.md](./docs/nightly.md#patches-the-snapshot-breaks) instead: refreshing it on the branch can break the current release.
+
 Then point the series at the release, check the commits, and push them to `main` here, which starts the build:
 
 ```
@@ -110,7 +112,7 @@ Each series has its own `builds/<series>.jsonnet`, which `bin/generate` renders 
 {
   "source": "ruby4.0",                  // Source: in debian/control
   "repository": "sorah-rbpkg/ruby",
-  "master": "master",                   // commit must be reachable from this branch
+  "master": "master-4.0",               // commit must be reachable from this branch
   "commit": "<full SHA>",               // the release to build
   "dist": "dist/4.0",                   // branches are dist/4.0/<distro>
   "distros": ["jammy", "noble", "resolute", "bookworm", "trixie"],
@@ -118,7 +120,8 @@ Each series has its own `builds/<series>.jsonnet`, which `bin/generate` renders 
   "smoke": "ruby",                      // .github/scripts/smoke/<smoke>.sh
   "proposed": false,                    // publishes into <distro>-proposed; see Proposed packages
   "test": true,                         // every run is a test run; see docs/test-mode.md
-  "try": 2                              // optional; bumping it rebuilds on push to main
+  "try": 2,                             // optional; bumping it rebuilds on push to main
+  "nightly_drop": ["<name>.patch"]      // optional; patches only nightly leaves out; see docs/nightly.md
 }
 ```
 
